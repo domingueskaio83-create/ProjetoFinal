@@ -1,0 +1,194 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Data;
+using MySql.Data.MySqlClient;
+
+namespace SistemaCadastro
+{
+     internal class ConectaBanco
+    {
+        MySqlConnection conexao = new MySqlConnection("server=localhost;user id=root;password=Kaio1210$.;database=banco_siscadastroaulas");
+        public string mensagem;
+
+        public bool insereBanda(Banda novaBanda)
+        {
+            try
+            {
+                conexao.Open();
+                MySqlCommand cmd =
+                    new MySqlCommand("sp_insereBanda", conexao);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("nome", novaBanda.Nome);
+                cmd.Parameters.AddWithValue("integrantes", novaBanda.Integrantes);
+                cmd.Parameters.AddWithValue("ranking", novaBanda.Ranking);
+                cmd.Parameters.AddWithValue("genero", novaBanda.Genero);
+                cmd.ExecuteNonQuery();//executar no banco
+                return true;
+
+            }
+            catch (MySqlException erro)
+            {
+                mensagem = erro.Message;
+                return false;
+            }
+        }//fim do insere Banda
+
+
+        public DataTable listaGeneros()
+        {
+            //comentario
+            MySqlCommand cmd = new MySqlCommand("sp_listaGeneros", conexao);
+            cmd.CommandType = CommandType.StoredProcedure;
+            try
+            {
+                conexao.Open();
+                MySqlDataAdapter da = new MySqlDataAdapter(cmd);
+                DataTable tabela = new DataTable();
+                da.Fill(tabela);
+                return tabela;
+
+            }//fim try
+            catch(MySqlException e)
+            {
+                mensagem = "Erro:" + e.Message;
+                return null;
+            }
+            finally
+            {
+                conexao.Close();
+            }
+
+        }
+
+       public DataTable listaBandas()
+        {
+            MySqlCommand cmd = new MySqlCommand("sp_listaBandas", conexao);
+            cmd.CommandType = CommandType.StoredProcedure;
+            try
+            {
+                conexao.Open();
+                MySqlDataAdapter da = new MySqlDataAdapter(cmd);
+                DataTable tabela = new DataTable();
+               da.Fill(tabela);
+                return tabela;
+
+            }//fim try
+            catch(MySqlException e)
+            {
+                mensagem = "Erro:" + e.Message;
+                return null;
+            }
+            finally
+            {
+                conexao.Close();
+            }
+
+        }
+
+        public bool deletaBanda(int idremoveBanda)
+        {
+            MySqlCommand cmd = new MySqlCommand("sp_removeBanda", conexao);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.AddWithValue("idbanda", idremoveBanda);
+            try
+            {
+                conexao.Open();
+                cmd.ExecuteNonQuery();//EXECUTA O COMANDO
+                return true;
+
+            }
+            catch(MySqlException e)
+            {
+                mensagem = "Erro:" + e.Message;
+                return false;
+            }
+            finally
+            {
+                conexao.Close();
+            }
+        }//fim deleta banda
+
+        public bool alteraBanda(Banda b, int idbanda)
+        {
+            MySqlCommand cmd = new MySqlCommand("sp_alteraBanda", conexao);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.AddWithValue("idbanda", idbanda);
+            cmd.Parameters.AddWithValue("nome", b.Nome);
+            cmd.Parameters.AddWithValue("genero", b.Genero);
+            cmd.Parameters.AddWithValue("integrantes", b.Integrantes);
+            cmd.Parameters.AddWithValue("ranking", b.Ranking);
+            try
+            {
+                conexao.Open();
+                cmd.ExecuteNonQuery();//executa o comando
+                return true;
+            }
+            catch(MySqlException e)
+            {
+                mensagem = "Erro:" + e.Message;
+                return false;
+            }
+            finally
+            {
+                conexao.Close();
+            }
+        }//fim altera Banda
+
+        public bool insereGenero(String nomeGenero)
+        {
+            try
+            {
+                conexao.Open();
+                MySqlCommand cmd =
+                    new MySqlCommand("sp_insereGenero", conexao);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("nomeGenero", nomeGenero);
+               
+                cmd.ExecuteNonQuery();//executar no banco
+                return true;
+
+            }
+            catch (MySqlException erro)
+            {
+                mensagem = erro.Message;
+                return false;
+            }
+        }//fim do insere genero
+
+        public bool verifica(string user, string pass)
+        {
+            string senhaHash = Biblioteca.makeHash(pass);
+            MySqlCommand cmd = new MySqlCommand("consultaLogin", conexao);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.AddWithValue("usuario", user);
+            cmd.Parameters.AddWithValue("senha", senhaHash);
+            try
+            {
+                conexao.Open();//Abrindo a conexao
+                MySqlDataAdapter da = new MySqlDataAdapter(cmd);
+                DataSet ds = new DataSet();//tabela virtual
+                da.Fill(ds);//passando valores consultados para o DataSet
+                if (ds.Tables[0].Rows.Count > 0)//verifica se houver retorno
+                    return true;
+                else
+                    return false;
+            }
+            catch (MySqlException er)
+            {
+                mensagem = "Erro:" + er.Message;
+                return false;
+            }
+            finally
+            {
+                conexao.Close();
+            }
+        
+    }
+
+
+
+    }//fim classe
+}
